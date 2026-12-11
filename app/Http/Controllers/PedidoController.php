@@ -5,7 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Pedido;
 use App\Models\Producto;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use MercadoPago\Client\Payment\PaymentClient;
+use MercadoPago\MercadoPagoConfig;
 
 class PedidoController extends Controller
 {
@@ -95,6 +99,53 @@ class PedidoController extends Controller
         //  redirigimos a una página GET para que, si el cliente recarga,
         // no se vuelva a enviar el formulario (y no se cree el pedido dos veces).
         return redirect()->route('pedidos.exito', $pedido);
+    }
+
+    /**
+     * Mercado Pago vuelve a esta URL (back_urls.success) cuando el pago se aprobó, y agrega a la URL
+     * datos como ?status=approved&payment_id=123. El pedido se crea recién ACÁ, no antes de pagar.
+     */
+    public function confirmarPago(Request $request)
+    {
+
+        // Si el carrito ya está vacío, el pedido ya se registró (por ejemplo, el cliente recargó la página)
+        if (empty(session('carrito', []))) {
+            return redirect()->route('perfil.index')->with('success', 'Tu pedido ya fue registrado. Podés verlo en tu perfil.');
+        }
+        // 1) La URL tiene que traer el estado "approved" y el id del pago
+        if ($request->query('status') !== 'approved' || ! $request->filled('payment_id')) {
+            return redirect()->route('pago.error');
+        }
+
+        // 2) Cualquiera puede escribir esa URL a mano, así que NO alcanza con confiar en ella:
+        //    se consulta el pago directamente a la API de Mercado Pago.
+        try {
+            MercadoPagoConfig::setAccessToken(config('services.mercadopago.access_token'));
+            $pago = (new PaymentClient)->get((int) $request->query('payment_id'));
+        } catch (\Throwable $e) {
+            Log::error('No se pudo verificar el pago en Mercado Pago', ['mensaje' => $e->getMessage()]);
+
+            return redirect()->route('pago.error');
+        }
+
+        if ($pago->status !== 'approved') {
+            return redirect()->route('pago.pendiente');
+        }
+
+        // 3) El monto pagado tiene que coincidir con el total actual del carrito (calculado con precios de la base)
+        $carrito = session('carrito', []);
+        $total = Producto::whereIn('id_producto', array_keys($carrito))
+            ->get()
+            ->sum(fn ($producto) => $producto->precio * $carrito[$producto->id_producto]);
+
+        if (abs((float) $pago->transaction_amount - (float) $total) > 0.01) {
+            Log::warning('El monto pagado no coincide con el carrito', ['pago' => $pago->transaction_amount, 'carrito' => $total]);
+
+            return redirect()->route('pago.error');
+        }
+
+        // 4) Todo OK: se reutiliza la lógica de siempre (crea el pedido, descuenta stock y vacía el carrito)
+        return $this->finalizar();
     }
 
     /**

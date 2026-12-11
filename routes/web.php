@@ -11,6 +11,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\ContactoController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MercadoPagoController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PerfilController;
 use App\Http\Controllers\TiendaController;
@@ -47,7 +48,14 @@ Route::middleware(['verificar.auth', 'role:cliente'])->group(function () {
     Route::put('front/perfil', [PerfilController::class, 'update'])->name('perfil.update');
     Route::post('front/perfil/desactivar', [PerfilController::class, 'desactivar'])->name('perfil.desactivar');
 
-    Route::post('front/finalizar-compra', [PedidoController::class, 'finalizar'])->name('carrito.finalizar');
+    Route::post('front/pago/procesar', [MercadoPagoController::class, 'procesarPago'])->name('pago.procesar');
+    Route::get('front/pago/exito', [PedidoController::class, 'confirmarPago'])->name('pago.exito');
+    Route::get('front/pago/error', [MercadoPagoController::class, 'resultado'])->defaults('estado', 'failure')->name('pago.error');
+    Route::get('front/pago/pendiente', [MercadoPagoController::class, 'resultado'])->defaults('estado', 'pending')->name('pago.pendiente');
+    Route::post('front/pago/procesar', [MercadoPagoController::class, 'procesarPago'])->name('pago.procesar');
+    Route::get('front/pago/exito', [PedidoController::class, 'confirmarPago'])->name('pago.exito');
+    Route::get('front/pago/error', [MercadoPagoController::class, 'resultado'])->defaults('estado', 'failure')->name('pago.error');
+    Route::get('front/pago/pendiente', [MercadoPagoController::class, 'resultado'])->defaults('estado', 'pending')->name('pago.pendiente');
     Route::get('front/pedidos/{pedido}/gracias', [PedidoController::class, 'exito'])->name('pedidos.exito');
 });
 

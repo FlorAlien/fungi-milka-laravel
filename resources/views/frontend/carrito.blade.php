@@ -28,15 +28,13 @@
       <!-- Lista de productos -->
       <div class="col-lg-8 box-list">
         @foreach ($items as $item)
-          @php
-            $producto = $item['producto'];
-            $imagen = $producto->imagenes->first();
-          @endphp
+          @php($producto = $item['producto'])
 
-          <div class="mb-3 ">
+          <div class="mb-3">
             <div class="card-body box-contend d-flex align-items-center">
               <img
-                src="{{ asset($producto->imagenes->first()?->url ?? 'storage/imagenes/default.jpg') }}" alt="{{ $producto->nombre_producto }}"
+                src="{{ asset($producto->imagenes->first()?->url ?? 'storage/imagenes/default.jpg') }}"
+                alt="{{ $producto->nombre_producto }}"
                 class="img-thumbnail me-3"
                 style="border-radius: 0; width: 200px; height: 200px; object-fit: cover;"
               >
@@ -104,17 +102,21 @@
               <span>${{ number_format($total, 0, ',', '.') }}</span>
             </div>
 
-            @auth
-              {{-- Este botón aparece cuando exista la ruta carrito.finalizar (próximo paso) --}}
-              @if (Route::has('carrito.finalizar'))
-                <form action="{{ route('carrito.finalizar') }}" method="POST">
-                  @csrf
-                  <button type="submit" class="btn btn-primary w-100 mb-2">Finalizar compra</button>
-                </form>
-              @endif
-            @else
+            @guest
               <a href="{{ route('login') }}" class="btn btn-primary w-100 mb-2">Inicia sesión para comprar</a>
-            @endauth
+            @else
+              @if (auth()->user()->hasRole('cliente'))
+                {{-- Va a MercadoPagoController@procesarPago, que redirige a Mercado Pago --}}
+                <form action="{{ route('pago.procesar') }}" method="POST"
+                      onsubmit="const boton = this.querySelector('button'); boton.disabled = true; boton.textContent = 'Redirigiendo a Mercado Pago...';">
+                  @csrf
+                  <button type="submit" class="btn btn-primary w-100 mb-2">Pagar con Mercado Pago</button>
+                </form>
+                <p class="small text-muted mb-3">Vas a completar el pago de forma segura en Mercado Pago.</p>
+              @else
+                <p class="small text-muted mb-3">Las cuentas de administrador no pueden realizar compras.</p>
+              @endif
+            @endguest
 
             <form action="{{ route('carrito.vaciar') }}" method="POST" onsubmit="return confirm('¿Seguro que querés vaciar el carrito?');">
               @csrf
