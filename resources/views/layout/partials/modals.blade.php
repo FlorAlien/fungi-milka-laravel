@@ -33,7 +33,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
     </div>
 
-    <div class="offcanvas-body">
+    <div class="offcanvas-body" id="cartSidebarBody">
         @forelse ($itemsCarrito as $item)
             @php
                 $producto = $item['producto'];
@@ -58,9 +58,9 @@
                     @method('DELETE')
                     <button
                         type="submit"
-                        class="btn-close"
+                        class="btnBorrar border-0 bg-transparent"
                         aria-label="Quitar {{ $producto->nombre_producto }} del carrito"
-                    ></button>
+                    ><i class="fas fa-trash-alt"></i></button>
                 </form>
             </div>
         @empty
@@ -73,7 +73,7 @@
                 <span>${{ number_format($totalCarrito, 0, ',', '.') }}</span>
             </div>
 
-            <div class="mt-3 d-grid gap-2">
+            <div class="mt-3 d-grid gap-2" id="cartSidebarBody2">
                 <a href="{{ route('carrito.index') }}" class="btn btn-primary">
                     Ver carrito y finalizar compra
                 </a>
@@ -81,7 +81,7 @@
                 <form
                     action="{{ route('carrito.vaciar') }}"
                     method="POST"
-                    onsubmit="return confirm('¿Seguro que querés vaciar el carrito?');"
+                   
                 >
                     @csrf
                     @method('DELETE')
@@ -91,3 +91,49 @@
         @endif
     </div>
 </div>
+<script>
+    document.querySelectorAll('#cartSidebarBody form').forEach(form => {
+        if (!form.querySelector('input[name="_method"][value="DELETE"]')) return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const fila = this.closest('div');
+
+            Swal.fire({
+                title: '¿Seguro que querés eliminar este item del carrito?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+    });
+     document.querySelectorAll('#cartSidebarBody2 form').forEach(form => {
+        if (!form.querySelector('input[name="_method"][value="DELETE"]')) return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const fila = this.closest('div');
+
+            Swal.fire({
+                title: '¿Seguro que querés vaciar el carrito?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.submit();
+                }
+            });
+        });
+    });
+</script>

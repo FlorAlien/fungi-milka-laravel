@@ -25,7 +25,7 @@
     </div>
 
     <div class="div-style-1">
-        <div id="form" class="d-flex flex-column align-items-center flex-sm-row">
+        <div id="form" class="d-flex flex-column align-items-center flex-sm-row justify-content-center ">
             <form
                 autocomplete="off"
                 action="{{ route('register.create') }}"
@@ -37,7 +37,7 @@
 
 
 
-                <div class="pe-3 justify-content-center editForm">
+                <div class="justify-content-center editForm">
                     
                     {{-- Sección: Datos Personales --}}
                     <div class="datosPersonales">
@@ -169,8 +169,7 @@
                                 <small id="errorPassword" style="color: red; display: none;">
                                     Al menos una letra mayúscula, un número, mínimo 8 caracteres, solo letras y números.
                                 </small>
-                            </div>
-                                                        <div>
+                        
                                 <label for="contrasena_confirm">Confirmar Contraseña</label>
                                 <input
                                     class="mb-3 contrasena"
