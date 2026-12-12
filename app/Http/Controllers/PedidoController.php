@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pedido;
 use App\Models\Producto;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +16,10 @@ class PedidoController extends Controller
 {
     /**
      * Finalizar la compra: convierte el carrito (sesión) en un pedido real en la base de datos.
-     * Se ejecuta como POST y solo lo puede usar un cliente logueado (lo garantizan los middlewares de la ruta).
+     * Ya no es una ruta: la llama confirmarPago() una vez que el pago fue verificado.
+     * $idPago = id del pago de Mercado Pago con el que se paga este pedido.
      */
-    public function finalizar()
+    public function finalizar(?string $idPago = null)
     {
         $carrito = session('carrito', []);
 
@@ -31,7 +33,7 @@ class PedidoController extends Controller
              * la base de datos deshace TODO lo que se hizo. Así nunca queda un pedido a medias
              * (por ejemplo un pedido creado pero con el stock sin descontar).
              */
-            $pedido = DB::transaction(function () use ($carrito) {
+            $pedido = DB::transaction(function () use ($carrito, $idPago) {
 
              
                 $productos = Producto::whereIn('id_producto', array_keys($carrito))
@@ -55,12 +57,13 @@ class PedidoController extends Controller
                     $total += $producto->precio * $cantidad;
                 }
 
-                // Crear el pedido (estado 1 = en preparación)
+                // Crear el pedido (estado 1 = en preparación) y dejar registrado con qué pago se hizo
                 $pedido = Pedido::create([
                     'id_usuario'       => Auth::id(),
                     'fecha_pedido'     => now(),
                     'precio_total'     => $total,
                     'id_estado_pedido' => 1,
+                    'id_pago'          => $idPago,
                 ]);
 
                 // Guardar el detalle y descontar el stock
@@ -92,6 +95,10 @@ class PedidoController extends Controller
             // Solo atrapamos NUESTROS errores de negocio (stock, producto no disponible).
             // Un error inesperado (por ejemplo de la base de datos) no se oculta: queda registrado en el log.
             return redirect()->route('carrito.index')->with('error', $e->getMessage());
+        } catch (UniqueConstraintViolationException $e) {
+            // Dos peticiones con el MISMO pago llegaron a la vez: la columna unique de id_pago frenó a la segunda
+            // y la transacción deshizo todo lo que había hecho (el stock no se descuenta dos veces).
+            return redirect()->route('perfil.index')->with('error', 'Ese pago ya fue utilizado en un pedido.');
         }
 
         session()->forget('carrito');
@@ -132,7 +139,12 @@ class PedidoController extends Controller
             return redirect()->route('pago.pendiente');
         }
 
-        // 3) El monto pagado tiene que coincidir con el total actual del carrito (calculado con precios de la base)
+        // 3) Un pago solo puede usarse UNA vez: si ya hay un pedido con este id_pago, se rechaza
+        if (Pedido::where('id_pago', (string) $pago->id)->exists()) {
+            return redirect()->route('perfil.index')->with('error', 'Ese pago ya fue utilizado en un pedido.');
+        }
+
+        // 4) El monto pagado tiene que coincidir con el total actual del carrito (calculado con precios de la base)
         $carrito = session('carrito', []);
         $total = Producto::whereIn('id_producto', array_keys($carrito))
             ->get()
@@ -144,8 +156,8 @@ class PedidoController extends Controller
             return redirect()->route('pago.error');
         }
 
-        // 4) Todo OK: se reutiliza la lógica de siempre (crea el pedido, descuenta stock y vacía el carrito)
-        return $this->finalizar();
+        // 5) Todo OK: se reutiliza la lógica de siempre (crea el pedido, descuenta stock y vacía el carrito)
+        return $this->finalizar((string) $pago->id);
     }
 
     /**
@@ -159,6 +171,6 @@ class PedidoController extends Controller
 
         $pedido->load(['productos.imagenes', 'estado']);
 
-        return view('frontend.aftercompraexitosa', compact('pedido'));
+        return view('frontend.pago-resultado', ['estado' => 'success', 'pedido' => $pedido]);
     }
 }

@@ -90,7 +90,7 @@ class AuthController extends Controller
     }
 
 /**
-     * LOGIN EXCLUSIVO PARA CLIENTES
+     * LOGIN EXCLUSIVO PARA USERS
      */
     public function login(Request $request)
     {
@@ -113,23 +113,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
             return redirect()->route('frontend.home')->with('success', 'Inicio de sesión exitoso. ¡Bienvenido de nuevo!');
         }
-
-        return back()->withErrors([
-            'email' => 'Las credenciales no pertenecen a un cliente registrado o son incorrectas.',
-        ])->onlyInput('email');
-    }
-
-    /**
-     * lOGIN EXCLUSIVO PARA ADMINISTRADORES 
-     */
-    public function loginAdmin(Request $request)
-    {
-        $credentials = $request->validate([
-            'email'    => 'required|string|email',
-            'password' => 'required|string',
-        ]);
-
-        // forzamos a que Auth::attempt valide que el usuario tenga id_rol = 1 (Admin)
+                // forzamos a que Auth::attempt valide que el usuario tenga id_rol = 1 (Admin)
         if (Auth::attempt(array_merge($credentials, ['id_rol' => 1]))) {
             $user = Auth::user();
 
@@ -146,9 +130,11 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Acceso denegado. No tienes permisos de administrador en esta sección.',
+            'email' => 'Las credenciales no pertenecen a un cliente registrado o son incorrectas.',
         ])->onlyInput('email');
     }
+
+
 
     public function logout(Request $request)
     {

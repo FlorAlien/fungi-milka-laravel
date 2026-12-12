@@ -5,7 +5,7 @@
       <section class="glam-hero">
         <div class="glam-hero-content text-center text-white">
           <h2>Fungi Milka · El Poder del Mundo Fungi</h2>
-          <p>
+          <p class="color-txt">
             Creamos extractos y fórmulas de hongos adaptógenos 100% puros,
             trazables y respaldados por ciencia para acompañar tu bienestar diario.
           </p>

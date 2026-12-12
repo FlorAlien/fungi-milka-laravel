@@ -368,6 +368,12 @@ div a.detalle {
 
 /* Solo en celulares */
 @media (max-width: 768px) {
+   body header nav div div ul li a {
+        color: #b490e0 !important;
+        font-family: "Jost", sans-serif;
+        padding-bottom: 0 !important;
+    }
+
   .btn-carrito {
     position: absolute;
     bottom: 10px;
@@ -4474,7 +4480,7 @@ display: none !important;}
 }
 
     header nav div div ul li a {
-        color: #ffffff !important;
+        color: #b490e0 !important;
         font-family: "Jost", sans-serif;
         padding-bottom: 0 !important;
     }
@@ -4904,9 +4910,9 @@ border: 1px solid aliceblue;
   overflow-x: hidden;
   margin-bottom: 2rem;
   scrollbar-width: thin;
-  scrollbar-color: #000000 transparent;
+  scrollbar-color:rgb(81, 34, 110) !important;
         height: 150px;
-}
+}   
 hr{
   color: white !important;
 }
@@ -5460,7 +5466,7 @@ z-index: 1;
 }
 
 body::-webkit-scrollbar-thumb {
-	background:  #000000;
+	background: rgb(180, 144, 224);
     height: 1rem;
 }
 
@@ -6311,6 +6317,10 @@ body.light .proyectos-contacto {
 :root {
   --color: #3c3163;
   --transition-time: 0.5s;
+}
+
+.color-txt{
+    color: #3c3163;
 }
 
 

@@ -13,9 +13,7 @@
                         Iniciar sesión
                     </a>
 
-                    <a role="button" href="{{ route('login.admin') }}" class="btn btn-outline-warning w-100 mb-2">
-                        Iniciar sesión admin
-                    </a>
+
 
                     <a role="button" href="{{ route('register') }}" class="btn btn-outline-success w-100">
                         Registrarse

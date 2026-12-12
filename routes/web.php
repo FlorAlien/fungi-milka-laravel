@@ -22,8 +22,6 @@ Route::get('auth/register', [AuthController::class, 'showRegister'])->name('regi
 Route::post('register', [AuthController::class, 'register'])->name('register.create');
 Route::get('auth/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('login', [AuthController::class, 'login'])->name('login.post');
-Route::get('auth/loginAdmin', [AuthController::class, 'showLoginAdmin'])->name('login.admin');
-Route::post('auth/loginAdmin', [AuthController::class, 'loginAdmin'])->name('login.admin.post');
 Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
 // 1. Rutas públicas generales
